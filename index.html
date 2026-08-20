@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PixelForge — Free AI Image Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0D0F14;
+    --surface:   #1A1D27;
+    --surface2:  #22263A;
+    --border:    #2E3248;
+    --text:      #F0EDE6;
+    --muted:     #8B8FA8;
+    --violet:    #7C3AED;
+    --violet-lg: #9F67FF;
+    --amber:     #F59E0B;
+    --amber-dim: #78490A;
+    --red:       #EF4444;
+    --green:     #22C55E;
+    --radius:    10px;
+    --radius-lg: 16px;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* ── LAYOUT ────────────────────────────────────────────── */
+  .app {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    grid-template-rows: 56px 1fr;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ── HEADER ────────────────────────────────────────────── */
+  .header {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    z-index: 10;
+  }
+
+  .logo {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: -0.4px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .logo-icon {
+    width: 28px; height: 28px;
+    background: var(--violet);
+    border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+
+  .logo-sub {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-left: 2px;
+  }
+
+  .header-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .badge {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    background: #1C3A1C;
+    color: var(--green);
+  }
+
+  /* ── SIDEBAR ────────────────────────────────────────────── */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* ── SECTION LABELS ───────────────────────────────────── */
+  .section-label {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+    color: #9F67FF;
+    padding: 16px 16px 6px;
+  }
+  .section-label:first-child {
+    color: #F0EDE6;
+    font-size: 11px;
+  }
+
+  /* ── PROMPT BOX ──────────────────────────────────────── */
+  .clapper-wrap {
+    margin: 8px 14px 0;
+    border-radius: 12px;
+    border: 2.5px solid #7C3AED;
+    background: #2A2D3E;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    cursor: text;
+  }
+  .clapper-wrap:focus-within {
+    border-color: #9F67FF;
+    box-shadow: 0 0 0 4px rgba(124,58,237,0.3);
+  }
+
+  .clapper-top {
+    background: repeating-linear-gradient(
+      90deg,
+      #1A1D27 0px, #1A1D27 14px,
+      #F59E0B 14px, #F59E0B 28px
+    );
+    height: 8px;
+    border-radius: 10px 10px 0 0;
+  }
+
+  .clapper-body {
+    padding: 10px 14px 6px;
+  }
+
+  .clapper-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #F59E0B;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  textarea.prompt {
+    width: 100%;
+    background: #1E2035;
+    border: 1.5px solid #3D4166;
+    border-radius: 8px;
+    outline: none;
+    color: #F0EDE6;
+    font-family: 'Inter', sans-serif;
+    font-size: 13.5px;
+    line-height: 1.7;
+    resize: vertical;
+    min-height: 120px;
+    caret-color: #9F67FF;
+    padding: 10px 12px;
+    cursor: text;
+    transition: border-color 0.2s;
+  }
+  textarea.prompt:focus {
+    border-color: #7C3AED;
+    background: #1A1D2E;
+  }
+
+  textarea.prompt::placeholder {
+    color: #5A5F80;
+    font-style: italic;
+  }
+
+  .clapper-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 12px 10px;
+  }
+
+  .char-count {
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .enhance-btn {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--violet-lg);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 2px 0;
+    transition: color 0.2s;
+  }
+  .enhance-btn:hover { color: #fff; }
+
+  /* ── CONTROLS ─────────────────────────────────────────── */
+  .control-group {
+    padding: 0 14px 12px;
+  }
+
+  .control-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    gap: 8px;
+  }
+
+  label.ctrl-label {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  select.ctrl-select, input[type="number"].ctrl-input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    padding: 6px 10px;
+    flex: 1;
+    outline: none;
+    transition: border-color 0.2s;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+  }
+  select.ctrl-select:focus, input[type="number"].ctrl-input:focus {
+    border-color: var(--violet);
+  }
+
+  input[type="range"].ctrl-range {
+    flex: 1;
+    accent-color: var(--violet);
+    cursor: pointer;
+  }
+
+  .range-val {
+    font-size: 11px;
+    color: var(--amber);
+    min-width: 28px;
+    text-align: right;
+  }
+
+  /* Style pills */
+  .style-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding: 0 14px 12px;
+  }
+
+  .style-pill {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 4px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .style-pill:hover { border-color: var(--violet); color: var(--text); }
+  .style-pill.active {
+    background: rgba(124,58,237,0.18);
+    border-color: var(--violet);
+    color: var(--violet-lg);
+    font-weight: 600;
+  }
+  .style-pill .pill-icon { display: block; font-size: 16px; margin-bottom: 2px; }
+
+  /* ── GENERATE BUTTON ─────────────────────────────────── */
+  .generate-btn {
+    margin: 4px 14px 14px;
+    width: calc(100% - 28px);
+    padding: 12px;
+    background: var(--violet);
+    border: none;
+    border-radius: var(--radius);
+    color: #fff;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+    cursor: pointer;
+    transition: all 0.18s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    position: relative;
+    overflow: hidden;
+  }
+  .generate-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, transparent 60%);
+  }
+  .generate-btn:hover { background: #6D28D9; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(124,58,237,0.4); }
+  .generate-btn:active { transform: translateY(0); }
+  .generate-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* ── EDIT CONTROLS ────────────────────────────────────── */
+  .edit-tabs {
+    display: flex;
+    gap: 0;
+    margin: 0 14px 10px;
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 3px;
+  }
+
+  .edit-tab {
+    flex: 1;
+    padding: 6px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .edit-tab.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  }
+
+  .edit-panel { display: none; }
+  .edit-panel.active { display: block; }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 6px 14px 12px;
+  }
+
+  /* ── MAIN CANVAS ─────────────────────────────────────── */
+  .canvas {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  /* Toolbar */
+  .canvas-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .toolbar-label {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-right: auto;
+  }
+
+  .icon-btn {
+    width: 32px; height: 32px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--muted);
+    font-size: 15px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+    text-decoration: none;
+  }
+  .icon-btn:hover { border-color: var(--violet); color: var(--text); }
+
+  /* Image display area */
+  .canvas-main {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+    padding: 20px;
+  }
+
+  .canvas-placeholder {
+    text-align: center;
+    max-width: 360px;
+    user-select: none;
+  }
+
+  .canvas-placeholder .big-icon {
+    font-size: 64px;
+    margin-bottom: 16px;
+    opacity: 0.3;
+    animation: pulse 3s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.3; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.04); }
+  }
+
+  .canvas-placeholder h2 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 8px;
+    letter-spacing: -0.3px;
+  }
+
+  .canvas-placeholder p {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* Image result */
+  #result-img {
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: var(--radius-lg);
+    display: none;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    object-fit: contain;
+    animation: imgReveal 0.4s ease;
+  }
+
+  @keyframes imgReveal {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  /* Loading overlay */
+  .loading-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(13,15,20,0.85);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    z-index: 5;
+    border-radius: 0;
+  }
+  .loading-overlay.visible { display: flex; }
+
+  .spinner {
+    width: 48px; height: 48px;
+    border: 3px solid var(--border);
+    border-top-color: var(--violet);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    color: var(--muted);
+    animation: textFade 2s ease-in-out infinite;
+  }
+  @keyframes textFade {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
+  }
+
+  /* ── FILMSTRIP GALLERY ─────────────────────────────────── */
+  .gallery-strip {
+    flex-shrink: 0;
+    border-top: 1px solid var(--border);
+    padding: 10px 16px;
+    background: var(--surface);
+  }
+
+  .gallery-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .filmstrip {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+    min-height: 72px;
+    align-items: center;
+  }
+
+  .filmstrip::-webkit-scrollbar { height: 3px; }
+  .filmstrip::-webkit-scrollbar-track { background: transparent; }
+  .filmstrip::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .film-frame {
+    flex-shrink: 0;
+    width: 72px;
+    height: 72px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 2px solid var(--border);
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .film-frame:hover { border-color: var(--violet); transform: scale(1.05); }
+  .film-frame.active { border-color: var(--amber); }
+
+  .film-frame img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .gallery-empty {
+    font-size: 12px;
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  /* ── ERROR TOAST ──────────────────────────────────────── */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #2A1515;
+    border: 1px solid var(--red);
+    border-radius: 10px;
+    color: #FCA5A5;
+    padding: 10px 20px;
+    font-size: 13px;
+    z-index: 100;
+    transition: transform 0.3s ease;
+    white-space: nowrap;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ── SUCCESS TOAST ────────────────────────────────────── */
+  #toast-ok {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #0F2A1A;
+    border: 1px solid var(--green);
+    border-radius: 10px;
+    color: #86EFAC;
+    padding: 10px 20px;
+    font-size: 13px;
+    z-index: 100;
+    transition: transform 0.3s ease;
+    white-space: nowrap;
+  }
+  #toast-ok.show { transform: translateX(-50%) translateY(0); }
+
+  /* ── APPLIED EDITS BADGE ─────────────────────────────── */
+  .applied-tag {
+    display: inline-block;
+    background: rgba(245,158,11,0.15);
+    color: var(--amber);
+    border-radius: 5px;
+    font-size: 10px;
+    padding: 2px 6px;
+    font-weight: 600;
+    vertical-align: middle;
+    margin-left: 4px;
+  }
+
+  /* ── UPLOAD AREA ─────────────────────────────────────── */
+  .upload-zone {
+    margin: 0 14px 12px;
+    border: 1.5px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: transparent;
+  }
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--violet);
+    background: rgba(124,58,237,0.07);
+  }
+  .upload-zone .up-icon { font-size: 22px; margin-bottom: 4px; }
+  .upload-zone .up-label { font-size: 12px; color: var(--muted); }
+  .upload-zone .up-label span { color: var(--violet-lg); }
+
+  #upload-input { display: none; }
+
+  .upload-preview {
+    margin: 0 14px 12px;
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    display: none;
+    position: relative;
+  }
+  .upload-preview img {
+    width: 100%;
+    height: 120px;
+    object-fit: cover;
+    display: block;
+  }
+  .upload-preview .clear-btn {
+    position: absolute;
+    top: 6px; right: 6px;
+    width: 22px; height: 22px;
+    background: rgba(0,0,0,0.7);
+    border: none;
+    border-radius: 50%;
+    color: #fff;
+    font-size: 12px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ── RESPONSIVE ─────────────────────────────────────── */
+  @media (max-width: 768px) {
+    .app {
+      grid-template-columns: 1fr;
+      grid-template-rows: 56px auto 1fr auto;
+    }
+    .sidebar {
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+      max-height: 50vh;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">✦</div>
+      PixelForge
+      <span class="logo-sub">AI Studio</span>
+    </div>
+    <div class="header-right">
+      <span class="badge">100% Free</span>
+    </div>
+  </header>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+
+    <!-- Prompt Box -->
+    <div style="margin: 14px 14px 0; background:#2A2D3E; border: 2.5px solid #7C3AED; border-radius:12px; overflow:hidden; cursor:text;" onclick="document.getElementById('prompt').focus()" id="prompt-box">
+      <div style="background:repeating-linear-gradient(90deg,#1A1D27 0,#1A1D27 14px,#F59E0B 14px,#F59E0B 28px); height:8px;"></div>
+      <div style="padding:12px 14px 6px;">
+        <div style="font-size:11px; font-weight:700; letter-spacing:0.5px; color:#F59E0B; margin-bottom:10px; display:flex; align-items:center; gap:6px;">
+          ✏️ STEP 1 — Click the box below &amp; type your description
+        </div>
+        <!-- Arrow pointing down to textarea -->
+        <div style="text-align:center; font-size:18px; color:#9F67FF; margin-bottom:6px; animation:bounce 1.2s ease-in-out infinite;">👇</div>
+        <style>
+          @keyframes bounce {
+            0%,100%{transform:translateY(0)}
+            50%{transform:translateY(4px)}
+          }
+        </style>
+        <textarea
+          id="prompt"
+          maxlength="800"
+          style="
+            width:100%;
+            min-height:130px;
+            background:#1E2035;
+            border:2px solid #4A4F80;
+            border-radius:8px;
+            color:#F0EDE6;
+            font-family:'Inter',sans-serif;
+            font-size:14px;
+            line-height:1.7;
+            padding:10px 12px;
+            resize:vertical;
+            outline:none;
+            caret-color:#9F67FF;
+            cursor:text;
+            display:block;
+          "
+          placeholder="🖼️  Example: A golden dragon flying over a misty mountain at dawn, ultra detailed, 8K..."
+          onfocus="this.style.borderColor='#7C3AED'; this.style.boxShadow='0 0 0 3px rgba(124,58,237,0.3)'; document.getElementById('prompt-box').style.borderColor='#9F67FF'; document.querySelector('.bounce-arrow').style.display='none';"
+          onblur="this.style.borderColor='#4A4F80'; this.style.boxShadow='none'; document.getElementById('prompt-box').style.borderColor='#7C3AED'; document.querySelector('.bounce-arrow').style.display='block';"
+        ></textarea>
+        <div class="bounce-arrow" style="text-align:center; font-size:11px; color:#5A5F80; margin-top:5px; font-style:italic;">👆 Click here to start typing</div>
+      </div>
+      <div class="clapper-foot">
+        <span class="char-count" id="char-count">0 / 800</span>
+        <button class="enhance-btn" onclick="enhancePrompt()">✦ Enhance</button>
+      </div>
+    </div>
+
+    <!-- Style Pills -->
+    <div class="section-label">Style</div>
+    <div class="style-grid" id="style-grid">
+      <div class="style-pill active" data-style="" onclick="pickStyle(this)"><span class="pill-icon">🎨</span>None</div>
+      <div class="style-pill" data-style="photorealistic" onclick="pickStyle(this)"><span class="pill-icon">📷</span>Photo</div>
+      <div class="style-pill" data-style="anime" onclick="pickStyle(this)"><span class="pill-icon">🌸</span>Anime</div>
+      <div class="style-pill" data-style="oil painting" onclick="pickStyle(this)"><span class="pill-icon">🖼️</span>Oil Art</div>
+      <div class="style-pill" data-style="cyberpunk" onclick="pickStyle(this)"><span class="pill-icon">🤖</span>Cyber</div>
+      <div class="style-pill" data-style="watercolor" onclick="pickStyle(this)"><span class="pill-icon">💧</span>Watercolor</div>
+      <div class="style-pill" data-style="pixel art" onclick="pickStyle(this)"><span class="pill-icon">👾</span>Pixel Art</div>
+      <div class="style-pill" data-style="studio ghibli" onclick="pickStyle(this)"><span class="pill-icon">🌿</span>Ghibli</div>
+      <div class="style-pill" data-style="dark fantasy" onclick="pickStyle(this)"><span class="pill-icon">🐉</span>Fantasy</div>
+    </div>
+
+    <!-- Settings -->
+    <div class="section-label">Settings</div>
+    <div class="control-group">
+      <div class="control-row">
+        <label class="ctrl-label">Size</label>
+        <select class="ctrl-select" id="img-size">
+          <option value="512x512">512 × 512</option>
+          <option value="768x512">768 × 512</option>
+          <option value="512x768">512 × 768</option>
+          <option value="1024x768" selected>1024 × 768</option>
+          <option value="1024x1024">1024 × 1024</option>
+          <option value="1280x720">1280 × 720 (HD)</option>
+        </select>
+      </div>
+      <div class="control-row">
+        <label class="ctrl-label">Model</label>
+        <select class="ctrl-select" id="img-model">
+          <option value="flux" selected>Flux (Best)</option>
+          <option value="flux-realism">Flux Realism</option>
+          <option value="flux-anime">Flux Anime</option>
+          <option value="flux-3d">Flux 3D</option>
+          <option value="turbo">Turbo (Fast)</option>
+        </select>
+      </div>
+      <div class="control-row">
+        <label class="ctrl-label">Seed</label>
+        <input type="number" class="ctrl-input" id="img-seed" placeholder="Random" min="1" max="999999" style="max-width:120px">
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Edit section -->
+    <div class="section-label">Edit Image</div>
+    <div class="edit-tabs">
+      <div class="edit-tab active" onclick="switchEditTab('filters', this)">Filters</div>
+      <div class="edit-tab" onclick="switchEditTab('transform', this)">Transform</div>
+      <div class="edit-tab" onclick="switchEditTab('upload', this)">Upload</div>
+    </div>
+
+    <!-- Filters panel -->
+    <div class="edit-panel active" id="panel-filters">
+      <div class="control-group">
+        <div class="control-row">
+          <label class="ctrl-label">Brightness</label>
+          <input type="range" class="ctrl-range" id="f-brightness" min="0" max="200" value="100" oninput="applyFilters()">
+          <span class="range-val" id="v-brightness">100</span>
+        </div>
+        <div class="control-row">
+          <label class="ctrl-label">Contrast</label>
+          <input type="range" class="ctrl-range" id="f-contrast" min="0" max="200" value="100" oninput="applyFilters()">
+          <span class="range-val" id="v-contrast">100</span>
+        </div>
+        <div class="control-row">
+          <label class="ctrl-label">Saturation</label>
+          <input type="range" class="ctrl-range" id="f-saturate" min="0" max="300" value="100" oninput="applyFilters()">
+          <span class="range-val" id="v-saturate">100</span>
+        </div>
+        <div class="control-row">
+          <label class="ctrl-label">Blur</label>
+          <input type="range" class="ctrl-range" id="f-blur" min="0" max="20" value="0" oninput="applyFilters()">
+          <span class="range-val" id="v-blur">0</span>
+        </div>
+        <div class="control-row">
+          <label class="ctrl-label">Hue Shift</label>
+          <input type="range" class="ctrl-range" id="f-hue" min="0" max="360" value="0" oninput="applyFilters()">
+          <span class="range-val" id="v-hue">0°</span>
+        </div>
+        <div class="control-row">
+          <label class="ctrl-label">Sepia</label>
+          <input type="range" class="ctrl-range" id="f-sepia" min="0" max="100" value="0" oninput="applyFilters()">
+          <span class="range-val" id="v-sepia">0</span>
+        </div>
+      </div>
+      <div style="padding: 0 14px 12px; display:flex; gap:8px;">
+        <button onclick="resetFilters()" style="flex:1; padding:7px; background:var(--surface2); border:1px solid var(--border); border-radius:7px; color:var(--muted); font-family:Inter,sans-serif; font-size:12px; cursor:pointer;">Reset</button>
+        <button onclick="bakeFilters()" style="flex:1; padding:7px; background:var(--surface2); border:1px solid var(--violet); border-radius:7px; color:var(--violet-lg); font-family:Inter,sans-serif; font-size:12px; cursor:pointer;">Apply & Save</button>
+      </div>
+    </div>
+
+    <!-- Transform panel -->
+    <div class="edit-panel" id="panel-transform">
+      <div style="padding: 0 14px 12px; display:flex; flex-direction:column; gap:8px;">
+        <button class="transform-btn" onclick="flipH()">↔ Flip Horizontal</button>
+        <button class="transform-btn" onclick="flipV()">↕ Flip Vertical</button>
+        <button class="transform-btn" onclick="rotate90()">↻ Rotate 90°</button>
+        <button class="transform-btn" onclick="rotate180()">↻ Rotate 180°</button>
+        <button class="transform-btn" onclick="grayscale()">◑ Grayscale</button>
+        <button class="transform-btn" onclick="invertColors()">⬡ Invert Colors</button>
+      </div>
+    </div>
+
+    <!-- Upload panel -->
+    <div class="edit-panel" id="panel-upload">
+      <div class="upload-zone" id="upload-zone" onclick="document.getElementById('upload-input').click()" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFile(event)">
+        <div class="up-icon">📂</div>
+        <div class="up-label"><span>Click to upload</span> or drag an image here</div>
+      </div>
+      <div class="upload-preview" id="upload-preview">
+        <img id="upload-thumb" src="" alt="">
+        <button class="clear-btn" onclick="clearUpload()">✕</button>
+      </div>
+      <input type="file" id="upload-input" accept="image/*" onchange="handleUpload(event)">
+      <div class="control-group">
+        <div style="font-size:12px; color:var(--muted); line-height:1.6;">Upload your own image to apply filters and transforms, then download the edited result.</div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- MAIN CANVAS -->
+  <main class="canvas">
+    <div class="canvas-toolbar">
+      <span class="toolbar-label" id="canvas-title">Canvas</span>
+      <button class="icon-btn" title="Regenerate" onclick="generate()" id="regen-btn" style="display:none">↺</button>
+      <button class="icon-btn" title="Copy URL" onclick="copyURL()" id="copy-btn" style="display:none">⧉</button>
+      <a class="icon-btn" title="Download" id="dl-btn" style="display:none" download="pixelforge.png">⬇</a>
+    </div>
+
+    <div class="canvas-main">
+      <!-- Placeholder -->
+      <div class="canvas-placeholder" id="placeholder">
+        <div class="big-icon">✦</div>
+        <h2>Your canvas is empty</h2>
+        <p>Describe a scene in the prompt, pick a style, then hit <strong style="color:var(--violet-lg)">Generate Image</strong> to bring it to life.</p>
+      </div>
+
+      <!-- Result image -->
+      <img id="result-img" alt="Generated image">
+
+      <!-- Loading overlay -->
+      <div class="loading-overlay" id="loading">
+        <div class="spinner"></div>
+        <div class="loading-text" id="loading-text">Crafting your image…</div>
+      </div>
+    </div>
+
+    <!-- Filmstrip gallery -->
+    <div class="gallery-strip">
+      <div class="gallery-label">History</div>
+      <div class="filmstrip" id="filmstrip">
+        <span class="gallery-empty">Generated images will appear here</span>
+      </div>
+    </div>
+  </main>
+
+</div>
+
+<!-- Generate button (bottom of sidebar) -->
+<style>
+  /* Injecting generate button into sidebar via absolute trick — actually put it at sidebar bottom */
+  .sidebar { position: relative; }
+  .gen-btn-wrap {
+    position: sticky;
+    bottom: 0;
+    background: var(--surface);
+    padding: 10px 14px 12px;
+    border-top: 1px solid var(--border);
+    margin-top: auto;
+  }
+  .transform-btn {
+    width: 100%;
+    padding: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--muted);
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s;
+  }
+  .transform-btn:hover { border-color: var(--violet); color: var(--text); }
+</style>
+
+<script>
+  /* ── Move generate button into sidebar ── */
+  document.addEventListener('DOMContentLoaded', () => {
+    const sidebar = document.querySelector('.sidebar');
+    const genWrap = document.createElement('div');
+    genWrap.className = 'gen-btn-wrap';
+    genWrap.innerHTML = `
+      <button class="generate-btn" id="gen-btn" onclick="generate()">
+        <span id="gen-icon">✦</span>
+        <span id="gen-text">Generate Image</span>
+      </button>`;
+    sidebar.appendChild(genWrap);
+  });
+
+  /* ── State ── */
+  let gallery = [];
+  let currentUrl = '';
+  let uploadedSrc = null;
+  let canvasFlipX = 1, canvasFlipY = 1, canvasRotate = 0;
+  const loadingMessages = [
+    'Crafting your image…',
+    'Firing up the model…',
+    'Mixing pixels…',
+    'Almost there…',
+    'Rendering scene…',
+  ];
+
+  /* ── Prompt char count ── */
+  document.getElementById('prompt').addEventListener('input', function() {
+    document.getElementById('char-count').textContent = `${this.value.length} / 800`;
+  });
+
+  /* ── Style picker ── */
+  let selectedStyle = '';
+  function pickStyle(el) {
+    document.querySelectorAll('.style-pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    selectedStyle = el.dataset.style;
+  }
+
+  /* ── Edit tabs ── */
+  function switchEditTab(tab, el) {
+    document.querySelectorAll('.edit-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.edit-panel').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('panel-' + tab).classList.add('active');
+  }
+
+  /* ── Enhance prompt ── */
+  const enhancements = [
+    ', 8K ultra-detailed, award-winning photography, dramatic lighting, cinematic composition',
+    ', trending on ArtStation, highly detailed, masterpiece, sharp focus, professional',
+    ', hyperrealistic, vivid colors, studio lighting, 4K resolution, breathtaking',
+    ', intricate details, vibrant atmosphere, golden hour lighting, depth of field',
+  ];
+  function enhancePrompt() {
+    const el = document.getElementById('prompt');
+    if (!el.value.trim()) { showToast('Write a prompt first!'); return; }
+    const suffix = enhancements[Math.floor(Math.random() * enhancements.length)];
+    if (!el.value.includes(suffix.trim().slice(0, 10))) {
+      el.value = el.value.trimEnd() + suffix;
+      document.getElementById('char-count').textContent = `${el.value.length} / 800`;
+    }
+  }
+
+  /* ── Build Pollinations URL ── */
+  function buildUrl(prompt) {
+    const sizeEl = document.getElementById('img-size').value;
+    const [w, h] = sizeEl.split('x');
+    const model = document.getElementById('img-model').value;
+    const seedEl = document.getElementById('img-seed').value;
+    const seed = seedEl ? parseInt(seedEl) : Math.floor(Math.random() * 999999);
+    const style = selectedStyle ? `, ${selectedStyle}` : '';
+    const fullPrompt = encodeURIComponent(prompt + style);
+    return `https://image.pollinations.ai/prompt/${fullPrompt}?width=${w}&height=${h}&model=${model}&seed=${seed}&nologo=true`;
+  }
+
+  /* ── Generate ── */
+  async function generate() {
+    const prompt = document.getElementById('prompt').value.trim();
+    if (!prompt) { showToast('Please enter a prompt first.'); return; }
+
+    const btn = document.getElementById('gen-btn');
+    btn.disabled = true;
+    document.getElementById('gen-icon').textContent = '⟳';
+    document.getElementById('gen-text').textContent = 'Generating…';
+
+    const loading = document.getElementById('loading');
+    loading.classList.add('visible');
+    cycleLoadingText();
+
+    document.getElementById('placeholder').style.display = 'none';
+
+    const url = buildUrl(prompt);
+
+    try {
+      const img = document.getElementById('result-img');
+      // Load via new Image to detect errors
+      await new Promise((resolve, reject) => {
+        const tmp = new Image();
+        tmp.crossOrigin = 'anonymous';
+        tmp.onload = () => {
+          img.src = url;
+          img.style.display = 'block';
+          resolve();
+        };
+        tmp.onerror = () => reject(new Error('Image load failed'));
+        tmp.src = url;
+      });
+
+      currentUrl = url;
+      uploadedSrc = null;
+      resetFilters(false);
+      canvasFlipX = 1; canvasFlipY = 1; canvasRotate = 0;
+      updateTransform();
+
+      // Toolbar
+      document.getElementById('regen-btn').style.display = 'flex';
+      document.getElementById('copy-btn').style.display = 'flex';
+      const dlBtn = document.getElementById('dl-btn');
+      dlBtn.style.display = 'flex';
+      dlBtn.href = url;
+      document.getElementById('canvas-title').innerHTML = 'Canvas <span class="applied-tag">Generated</span>';
+
+      addToGallery(url, prompt);
+      showToastOk('Image generated!');
+
+    } catch (e) {
+      showToast('Generation failed. Check your connection and try again.');
+      document.getElementById('placeholder').style.display = '';
+    } finally {
+      loading.classList.remove('visible');
+      btn.disabled = false;
+      document.getElementById('gen-icon').textContent = '✦';
+      document.getElementById('gen-text').textContent = 'Generate Image';
+    }
+  }
+
+  let loadingInterval;
+  function cycleLoadingText() {
+    let i = 0;
+    clearInterval(loadingInterval);
+    document.getElementById('loading-text').textContent = loadingMessages[0];
+    loadingInterval = setInterval(() => {
+      i = (i + 1) % loadingMessages.length;
+      document.getElementById('loading-text').textContent = loadingMessages[i];
+    }, 1800);
+  }
+
+  /* ── Gallery ── */
+  function addToGallery(url, prompt) {
+    gallery.unshift({ url, prompt });
+    renderGallery();
+  }
+
+  function renderGallery() {
+    const strip = document.getElementById('filmstrip');
+    if (gallery.length === 0) {
+      strip.innerHTML = '<span class="gallery-empty">Generated images will appear here</span>';
+      return;
+    }
+    strip.innerHTML = gallery.map((item, i) => `
+      <div class="film-frame ${i === 0 ? 'active' : ''}" onclick="selectGallery(${i})" title="${item.prompt.slice(0,60)}">
+        <img src="${item.url}" alt="Image ${i+1}">
+      </div>
+    `).join('');
+  }
+
+  function selectGallery(i) {
+    const item = gallery[i];
+    document.getElementById('result-img').src = item.url;
+    document.getElementById('result-img').style.display = 'block';
+    document.getElementById('placeholder').style.display = 'none';
+    currentUrl = item.url;
+    uploadedSrc = null;
+    resetFilters(false);
+    canvasFlipX = 1; canvasFlipY = 1; canvasRotate = 0;
+    updateTransform();
+    document.getElementById('dl-btn').href = item.url;
+    document.querySelectorAll('.film-frame').forEach((f, j) => f.classList.toggle('active', j === i));
+    document.getElementById('canvas-title').innerHTML = 'Canvas <span class="applied-tag">History</span>';
+    document.getElementById('regen-btn').style.display = 'flex';
+    document.getElementById('copy-btn').style.display = 'flex';
+    document.getElementById('dl-btn').style.display = 'flex';
+  }
+
+  /* ── Copy URL ── */
+  function copyURL() {
+    if (!currentUrl) return;
+    navigator.clipboard.writeText(currentUrl).then(() => showToastOk('URL copied!')).catch(() => showToast('Copy failed'));
+  }
+
+  /* ── Filters ── */
+  function applyFilters() {
+    const img = document.getElementById('result-img');
+    if (!img || img.style.display === 'none') return;
+    const b = document.getElementById('f-brightness').value;
+    const c = document.getElementById('f-contrast').value;
+    const s = document.getElementById('f-saturate').value;
+    const bl = document.getElementById('f-blur').value;
+    const h = document.getElementById('f-hue').value;
+    const sep = document.getElementById('f-sepia').value;
+    img.style.filter = `brightness(${b}%) contrast(${c}%) saturate(${s}%) blur(${bl}px) hue-rotate(${h}deg) sepia(${sep}%)`;
+    document.getElementById('v-brightness').textContent = b;
+    document.getElementById('v-contrast').textContent = c;
+    document.getElementById('v-saturate').textContent = s;
+    document.getElementById('v-blur').textContent = bl;
+    document.getElementById('v-hue').textContent = h + '°';
+    document.getElementById('v-sepia').textContent = sep;
+  }
+
+  function resetFilters(updateUI = true) {
+    const img = document.getElementById('result-img');
+    if (img) img.style.filter = '';
+    if (!updateUI) return;
+    ['f-brightness','f-contrast','f-saturate'].forEach(id => document.getElementById(id).value = 100);
+    ['f-blur','f-hue','f-sepia'].forEach(id => document.getElementById(id).value = 0);
+    document.getElementById('v-brightness').textContent = 100;
+    document.getElementById('v-contrast').textContent = 100;
+    document.getElementById('v-saturate').textContent = 100;
+    document.getElementById('v-blur').textContent = 0;
+    document.getElementById('v-hue').textContent = '0°';
+    document.getElementById('v-sepia').textContent = 0;
+  }
+
+  function bakeFilters() {
+    const img = document.getElementById('result-img');
+    if (!img || img.style.display === 'none') { showToast('Generate or upload an image first.'); return; }
+    // Bake via canvas
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth || img.width;
+    canvas.height = img.naturalHeight || img.height;
+    const ctx = canvas.getContext('2d');
+    ctx.filter = img.style.filter || 'none';
+    try {
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/png');
+      img.src = dataUrl;
+      currentUrl = dataUrl;
+      document.getElementById('dl-btn').href = dataUrl;
+      resetFilters(true);
+      showToastOk('Filters applied & saved!');
+    } catch(e) {
+      // CORS — use link download instead
+      showToastOk('Filters applied! Use the ↓ button to download with filters.');
+    }
+  }
+
+  /* ── Transforms ── */
+  function updateTransform() {
+    const img = document.getElementById('result-img');
+    if (!img) return;
+    img.style.transform = `scaleX(${canvasFlipX}) scaleY(${canvasFlipY}) rotate(${canvasRotate}deg)`;
+  }
+
+  function flipH() { checkImg(); canvasFlipX *= -1; updateTransform(); }
+  function flipV() { checkImg(); canvasFlipY *= -1; updateTransform(); }
+  function rotate90() { checkImg(); canvasRotate = (canvasRotate + 90) % 360; updateTransform(); }
+  function rotate180() { checkImg(); canvasRotate = (canvasRotate + 180) % 360; updateTransform(); }
+
+  function grayscale() {
+    checkImg();
+    const img = document.getElementById('result-img');
+    const cur = img.style.filter || '';
+    if (cur.includes('grayscale')) {
+      img.style.filter = cur.replace(/grayscale\([^)]*\)\s*/g, '');
+    } else {
+      img.style.filter = cur + ' grayscale(100%)';
+    }
+  }
+
+  function invertColors() {
+    checkImg();
+    const img = document.getElementById('result-img');
+    const cur = img.style.filter || '';
+    if (cur.includes('invert')) {
+      img.style.filter = cur.replace(/invert\([^)]*\)\s*/g, '');
+    } else {
+      img.style.filter = cur + ' invert(100%)';
+    }
+  }
+
+  function checkImg() {
+    const img = document.getElementById('result-img');
+    if (!img || img.style.display === 'none') { showToast('Generate or upload an image first.'); return false; }
+    return true;
+  }
+
+  /* ── Upload ── */
+  function handleUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const src = ev.target.result;
+      loadUploadedImage(src, file.name);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function loadUploadedImage(src, name) {
+    uploadedSrc = src;
+    const img = document.getElementById('result-img');
+    img.src = src;
+    img.style.display = 'block';
+    img.style.filter = '';
+    img.style.transform = '';
+    canvasFlipX = 1; canvasFlipY = 1; canvasRotate = 0;
+    document.getElementById('placeholder').style.display = 'none';
+    currentUrl = src;
+
+    // Thumb
+    document.getElementById('upload-thumb').src = src;
+    document.getElementById('upload-preview').style.display = 'block';
+    document.getElementById('upload-zone').style.display = 'none';
+
+    // Toolbar
+    document.getElementById('regen-btn').style.display = 'none';
+    document.getElementById('copy-btn').style.display = 'none';
+    const dlBtn = document.getElementById('dl-btn');
+    dlBtn.href = src;
+    dlBtn.style.display = 'flex';
+    document.getElementById('canvas-title').innerHTML = `Canvas <span class="applied-tag">Uploaded</span>`;
+    showToastOk(`"${name}" loaded — edit away!`);
+  }
+
+  function clearUpload() {
+    uploadedSrc = null;
+    document.getElementById('upload-preview').style.display = 'none';
+    document.getElementById('upload-zone').style.display = '';
+    document.getElementById('upload-input').value = '';
+    if (gallery.length > 0) {
+      selectGallery(0);
+    } else {
+      document.getElementById('result-img').style.display = 'none';
+      document.getElementById('placeholder').style.display = '';
+      document.getElementById('canvas-title').textContent = 'Canvas';
+      document.getElementById('dl-btn').style.display = 'none';
+    }
+  }
+
+  function dragOver(e) { e.preventDefault(); document.getElementById('upload-zone').classList.add('dragover'); }
+  function dragLeave() { document.getElementById('upload-zone').classList.remove('dragover'); }
+  function dropFile(e) {
+    e.preventDefault();
+    dragLeave();
+    const file = e.dataTransfer.files[0];
+    if (!file || !file.type.startsWith('image/')) { showToast('Please drop an image file.'); return; }
+    const reader = new FileReader();
+    reader.onload = ev => loadUploadedImage(ev.target.result, file.name);
+    reader.readAsDataURL(file);
+  }
+
+  /* ── Toasts ── */
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  let toastOkTimer;
+  function showToastOk(msg) {
+    const t = document.getElementById('toast-ok');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastOkTimer);
+    toastOkTimer = setTimeout(() => t.classList.remove('show'), 2500);
+  }
+</script>
+
+<!-- Toast elements -->
+<div id="toast">Error message</div>
+<div id="toast-ok">Success</div>
+
+</body>
+</html>
